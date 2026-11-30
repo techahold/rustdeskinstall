@@ -149,6 +149,18 @@ else
     fi
 fi
 
+# Make sure 'rev' is available (on newer Ubuntu releases such as 26.04 it is shipped in bsdextrautils)
+if ! command -v rev &>/dev/null; then
+    echo "'rev' not found, installing bsdextrautils"
+    if command -v apt-get &>/dev/null; then
+        $SUDO apt-get install -y bsdextrautils
+    fi
+    if ! command -v rev &>/dev/null; then
+        echo "ERROR: 'rev' is still not available. Install bsdextrautils (or util-linux) manually and re-run."
+        exit 1
+    fi
+fi
+
 # Choice for DNS or IP
 if [[ -z "$resolveip" && -z "$resolvedns" ]]; then
     PS3='Choose your preferred connection method: auto-resolve current WAN IP or enter your DNS/Domain:'
