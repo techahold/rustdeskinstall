@@ -100,6 +100,8 @@ Older installations may keep this file in `/opt/rustdesk/`. Share only the `.pub
 
 The optional page serves three scripts with this server's address and public key. Each script reuses a detected RustDesk installation or installs a [pinned client release](https://github.com/rustdesk/rustdesk/releases/tag/1.5.5), then applies the server settings.
 
+An active legacy `gohttpserver` keeps its existing files and credentials. The installer skips the new page in that case. Using `--skip-http` also leaves an existing service running.
+
 > [!WARNING]
 > The page listens on all IPv4 interfaces on TCP 8000. [HTTP Basic authentication](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Authentication) leaves credentials and downloads unencrypted. Restrict inbound access and use HTTPS or an SSH tunnel before running downloaded scripts.
 
@@ -123,9 +125,18 @@ Open `http://127.0.0.1:18000/`, sign in, and download the script for your device
 | Linux | DEB, RPM, Arch packages | `bash install-linux.sh` with `curl` installed |
 | macOS | Intel, Apple Silicon | `bash install-macos.sh` as the signed-in user |
 
-The Linux script supports x86-64 for all three package formats, ARM64 for DEB and RPM, and RISC-V 64 for DEB. For incoming connections on macOS, grant RustDesk **Accessibility** and **Screen Recording** permissions in System Settings.
+The Linux script supports x86-64 for all three package formats, ARM64 for DEB and RPM, and RISC-V 64 for DEB.
 
-An active legacy `gohttpserver` keeps its existing files and credentials. The installer skips the new page in that case. Using `--skip-http` also leaves an existing service running.
+### macOS permissions for incoming connections
+
+When you run the installer in Terminal, it launches RustDesk and opens the privacy settings in sequence. macOS requires you to approve access for **RustDesk**.
+
+1. Enable RustDesk under [Screen & System Audio Recording](https://support.apple.com/guide/mac-help/mchld6aa7d23/mac) (called **Screen Recording** on older Macs). Choose **Quit & Reopen** if prompted.
+2. Return to Terminal and press **Return**. The script opens [Accessibility](https://support.apple.com/guide/mac-help/mh43185/mac). Enable RustDesk to allow keyboard and mouse control.
+
+If a pane does not open, go to **System Settings → Privacy & Security**. If RustDesk is missing from the list, use **Configure** in RustDesk or click **+** to add `/Applications/RustDesk.app`. Leave existing approvals enabled.
+
+Noninteractive runs skip the guided steps. To reopen them later without reinstalling RustDesk or changing its server settings, run `bash install-macos.sh --permissions-only` from the download directory.
 
 ## Update
 

@@ -727,6 +727,56 @@ fi
 
 app=/Applications/RustDesk.app
 binary=$app/Contents/MacOS/RustDesk
+
+open_privacy_pane() {
+    local pane=$1
+    if ! /usr/bin/open "x-apple.systempreferences:com.apple.preference.security?Privacy_$pane"; then
+        printf '%s\n' 'Open Privacy & Security in System Settings, or Security & Privacy > Privacy in System Preferences.' >&2
+        /usr/bin/open 'x-apple.systempreferences:com.apple.preference.security' 2>/dev/null || true
+    fi
+}
+
+guide_permissions() {
+    # Only RustDesk itself can request these permissions for its own process.
+    printf '%s\n' 'Incoming control requires Screen Recording and Accessibility for RustDesk.' \
+        'macOS requires your approval. Leave permissions that are already enabled unchanged.'
+    if [[ ! -t 0 || ! -t 1 ]]; then
+        printf '%s\n' 'To open the privacy settings, run bash install-macos.sh --permissions-only in Terminal.'
+        return 0
+    fi
+    printf '%s\n' '1. Enable RustDesk under Screen & System Audio Recording (Screen Recording on older Macs).' \
+        'If RustDesk is missing, use Configure in RustDesk or add /Applications/RustDesk.app with the + button.' \
+        'Choose Quit & Reopen if macOS prompts you.'
+    open_privacy_pane ScreenCapture
+    if ! read -r -p 'Return to Terminal and press Return to open Accessibility, or press Ctrl-D to stop here. ' _; then
+        printf '\n%s\n' 'To resume later, run bash install-macos.sh --permissions-only.'
+        return 0
+    fi
+    printf '%s\n' '2. Enable RustDesk under Accessibility to allow keyboard and mouse control.' \
+        'If needed, add /Applications/RustDesk.app with the + button.' \
+        'Check the Permissions section in RustDesk for any remaining steps.'
+    open_privacy_pane Accessibility
+}
+
+verify_app() {
+    if [[ ! -x $binary || -L $app ]]; then
+        printf '%s\n' 'Expected a RustDesk installation at /Applications/RustDesk.app.' >&2
+        exit 1
+    fi
+    /usr/bin/codesign --verify --deep --strict "$app"
+    /usr/sbin/spctl --assess --type execute "$app"
+}
+
+if [[ $# -eq 1 && $1 == --permissions-only ]]; then
+    verify_app
+    /usr/bin/open "$app"
+    guide_permissions
+    exit 0
+elif (( $# )); then
+    printf '%s\n' 'Usage: bash install-macos.sh [--permissions-only]' >&2
+    exit 2
+fi
+
 release=1.5.5
 if [[ $(sysctl -in hw.optional.arm64) == 1 ]]; then
     asset_arch=aarch64
@@ -777,9 +827,7 @@ else
     printf '%s\n' 'Using the existing RustDesk installation.'
 fi
 
-[[ -x $binary && ! -L $app ]]
-/usr/bin/codesign --verify --deep --strict "$app"
-/usr/sbin/spctl --assess --type execute "$app"
+verify_app
 sudo -v
 
 configure_user() (
@@ -813,8 +861,9 @@ configure_user() (
 )
 
 configure_user
-open -a "$app"
-printf '%s\n' "RustDesk server: $rustdesk_endpoint" 'For incoming connections, grant RustDesk Accessibility and Screen Recording permissions in System Settings.'
+/usr/bin/open "$app"
+printf 'RustDesk server: %s\n' "$rustdesk_endpoint"
+guide_permissions
 CLIENT_MAC
     } > "$staged_dir/install-macos.sh" || return 1
 
